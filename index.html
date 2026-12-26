@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>The JAMS Book Club</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            background-color: #0b162c;
+            color: #ffffff;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 25px 15px;
+            text-align: center;
+        }
+        h1 { color: #dceaff; font-size: 40px; margin-bottom: 5px; }
+        .subtitle { color: #b6c6f0; font-size: 18px; margin-bottom: 25px; }
+        .card {
+            background-color: #162a52;
+            color: #ffffff;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px auto;
+            max-width: 650px;
+            border: 2px solid #b6c6f0;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+        }
+        .currently-reading { border: 4px solid #dceaff; }
+        h2 { color: #dceaff; margin-top: 0; }
+        .members {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            max-width: 650px;
+            margin: 0 auto;
+        }
+        .member-box {
+            background-color: #b6c6f0;
+            color: #162a52;
+            padding: 15px;
+            border-radius: 12px;
+            width: 125px;
+            border: 2px solid #dceaff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        input, select, textarea {
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #dceaff;
+            font-size: 15px;
+            font-family: inherit;
+            margin: 5px 0;
+            background-color: #f4f8ff;
+            color: #162a52;
+        }
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        .form-stack input, .form-stack textarea { width: 85%; }
+        button {
+            background-color: #dceaff;
+            color: #162a52;
+            font-weight: bold;
+            font-size: 15px;
+            padding: 10px 20px;
+            border: 2px solid #162a52;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        button:hover { background-color: #b6c6f0; }
+        .book-entry {
+            background: #b6c6f0;
+            color: #162a52;
+            margin: 15px auto;
+            padding: 16px;
+            border-radius: 12px;
+            border: 2px solid #dceaff;
+            text-align: left;
+        }
+        .book-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #162a52;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+        }
+        .book-top-row {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        .book-cover {
+            width: 75px;
+            height: 112px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #162a52;
+            background-color: #dceaff;
+            flex-shrink: 0;
+        }
+        .book-title { font-size: 20px; font-weight: bold; }
+        .pitch-box {
+            background: #dceaff;
+            color: #162a52;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #162a52;
+            flex: 1;
+            font-size: 15px;
+        }
+        .reviews-section {
+            background: rgba(255, 255, 255, 0.55);
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .review-item {
+            padding: 6px 0;
+            border-bottom: 1px dashed #162a52;
+            font-size: 14px;
+        }
+        .review-item:last-child { border-bottom: none; }
+        .add-review-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .add-review-row input { flex: 1; min-width: 140px; padding: 6px; font-size: 14px; border-color: #162a52; }
+        .add-review-row select { padding: 6px; font-size: 14px; border-color: #162a52; }
+        .add-review-row button { padding: 6px 12px; font-size: 14px; }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 15px;
+        }
+        .month-box {
+            background-color: #b6c6f0;
+            color: #162a52;
+            padding: 12px;
+            border-radius: 10px;
+            border: 2px solid #dceaff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .month-box:hover {
+            transform: scale(1.04);
+            background-color: #dceaff;
+        }
+        .month-name {
+            background-color: #dceaff;
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            border: 1px solid #162a52;
+        }
+        .botm-reveal {
+            display: none;
+            background-color: #dceaff;
+            color: #162a52;
+            border: 3px solid #b6c6f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+    <h1>📚 The JAMS Book Club</h1>
+    <p class="subtitle">Official headquarters for our favorite reads & reviews</p>
+
+    <div class="card currently-reading">
+        <h2>📖 Currently Reading</h2>
+        <div id="currentBookDisplay">Loading club data...</div>
+        <div style="margin-top: 10px;">
+            <input type="text" id="currentBookInput" placeholder="Update current book title..." style="width: 55%; padding: 7px; font-size: 14px;">
+            <button onclick="updateCurrentBook()" style="padding: 7px 14px; font-size: 14px;">Set Book</button>
+        </div>
+        <p style="margin-bottom: 0;"><strong>Next Meetup:</strong> January 7th Lunch | <strong>Goal:</strong> Read up to Chapter 10</p>
+    </div>
+
+    <div class="card">
+        <h2>✨ Club Members</h2>
+        <div class="members">
+            <div class="member-box"><strong>Arina</strong><br><small>Club Founder</small></div>
+            <div class="member-box"><strong>Saanvi</strong><br><small>Book Scout</small></div>
+            <div class="member-box"><strong>Manal</strong><br><small>Book Suggester</small></div>
+            <div class="member-box"><strong>Jhanvi</strong><br><small>Book Researcher</small></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>💡 Book Suggestions & Squad Reviews</h2>
+        <div class="form-stack">
+            <input type="text" id="bookTitle" placeholder="Book title...">
+            <textarea id="bookWhy" rows="2" placeholder="Why is this book good? (The pitch!)"></textarea>
+            <button id="addBookBtn" onclick="addBook()">Add Book Suggestion</button>
+        </div>
+        <div id="bookList"></div>
+    </div>
+
+    <div class="card">
+        <h2>📅 Yearly Genre Calendar</h2>
+        <p style="font-size: 14px; margin-top: -8px;"><em>Click any month to reveal or set its Book of the Month!</em></p>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div id="botmReveal" class="botm-reveal"></div>
+    </div>
+
+      <script>
+        const API_BASE = ["https://", "jams-book-club-production.up.railway.app"].join("");
+        let clubData = { current_book: { title: "Loading...", cover: "" }, suggestions: [], monthly_picks: {} };
+        let activeMonth = null;
+
+        async function loadClubData() {
+            try {
+                let res = await fetch(API_BASE + "/data");
+                clubData = await res.json();
+                renderAll();
+            } catch (e) {
+                document.getElementById("currentBookDisplay").innerHTML = "<p>Connecting to club server...</p>";
+            }
+        }
+
+        async function postToBackend(endpoint, payload) {
+            let res = await fetch(API_BASE + endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            clubData = await res.json();
+            renderAll();
+        }
+
+        function renderAll() {
+            renderCurrentBook();
+            renderCalendar();
+            renderBooks();
+            if (activeMonth) {
+                revealMonth(activeMonth.name, activeMonth.genre);
+            }
+        }
+
+        function renderCurrentBook() {
+            let box = document.getElementById("currentBookDisplay");
+            let cb = clubData.current_book || { title: "None yet", cover: "" };
+            let imgHTML = cb.cover ? `<img src="${cb.cover}" class="book-cover" style="margin-bottom: 8px;"><br>` : "";
+            box.innerHTML = `${imgHTML}<h3 style="margin: 4px 0;">"${cb.title}"</h3>`;
+        }
+
+        async function updateCurrentBook() {
+            let input = document.getElementById("currentBookInput");
+            if (input.value.trim() !== "") {
+                let title = input.value.trim();
+                input.value = "Saving & finding cover...";
+                await postToBackend("/set-current", { title: title });
+                input.value = "";
+            }
+        }
+
+        const monthsData = [
+            { name: "January", genre: "Fantasy" },
+            { name: "February", genre: "Mystery" },
+            { name: "March", genre: "Sci-Fi" },
+            { name: "April", genre: "Adventure" },
+            { name: "May", genre: "Murder Mystery" },
+            { name: "June", genre: "Comedy" },
+            { name: "July", genre: "Horror / Spooky" },
+            { name: "August", genre: "Romantasy" },
+            { name: "September", genre: "Realistic Fiction" },
+            { name: "October", genre: "Thriller" },
+            { name: "November", genre: "Dystopian" },
+            { name: "December", genre: "Fairy Tale Retelling" }
+        ];
+
+        function renderCalendar() {
+            let grid = document.getElementById("calendarGrid");
+            grid.innerHTML = "";
+            monthsData.forEach(m => {
+                let box = document.createElement("div");
+                box.className = "month-box";
+                box.onclick = () => revealMonth(m.name, m.genre);
+                box.innerHTML = `<div class="month-name">${m.name}</div><br>${m.genre}`;
+                grid.appendChild(box);
+            });
+        }
+
+        function revealMonth(monthName, genre) {
+            activeMonth = { name: monthName, genre: genre };
+            let revealBox = document.getElementById("botmReveal");
+            let saved = (clubData.monthly_picks || {})[monthName];
+            let pickTitle = saved ? saved.title : "Not picked yet!";
+            let pickCover = (saved && saved.cover) ? `<img src="${saved.cover}" class="book-cover" style="margin: 8px auto; display: block;">` : "";
+            revealBox.style.display = "block";
+            revealBox.innerHTML = `
+                <h3 style="margin-top: 0;">🌟 ${monthName} (${genre}) — Book of the Month</h3>
+                ${pickCover}
+                <p style="font-size: 18px;"><strong>📖 ${pickTitle}</strong></p>
+                <input type="text" id="botmInput" placeholder="Type ${monthName}'s book title..." style="width: 60%; border-color: #162a52;">
+                <button onclick="saveMonthlyBook('${monthName}')">Save Pick</button>
+            `;
+        }
+
+        async function saveMonthlyBook(monthName) {
+            let input = document.getElementById("botmInput");
+            if (input.value.trim() !== "") {
+                let title = input.value.trim();
+                input.value = "Saving & finding cover...";
+                await postToBackend("/set-month", { month: monthName, title: title });
+            }
+        }
+
+        function renderBooks() {
+            let list = document.getElementById("bookList");
+            list.innerHTML = "";
+            (clubData.suggestions || []).forEach((book, bookIndex) => {
+                let reviewsHTML = (book.reviews && book.reviews.length > 0)
+                    ? book.reviews.map(r => `<div class="review-item"><strong>${r.member}</strong> (${r.rating}): ${r.text}</div>`).join("")
+                    : `<div class="review-item"><em>No reviews yet—be the first!</em></div>`;
+
+                let coverHTML = book.cover ? `<img src="${book.cover}" class="book-cover" alt="Book cover">` : "";
+
+                let card = document.createElement("div");
+                card.className = "book-entry";
+                card.innerHTML = `
+                    <div class="book-header">
+                        <span class="book-title">📖 ${book.title}</span>
+                        <button onclick="deleteBook(${bookIndex})" style="padding: 4px 10px; font-size: 13px;">❌ Delete</button>
+                    </div>
+                    <div class="book-top-row">
+                        ${coverHTML}
+                        <div class="pitch-box"><strong>✨ Why it's good:</strong> ${book.why}</div>
+                    </div>
+                    <div class="reviews-section">
+                        <strong>💬 Squad Reviews:</strong>
+                        ${reviewsHTML}
+                        <div class="add-review-row">
+                            <select id="member-${bookIndex}">
+                                <option value="Arina">Arina</option>
+                                <option value="Saanvi">Saanvi</option>
+                                <option value="Manal">Manal</option>
+                                <option value="Jhanvi">Jhanvi</option>
+                            </select>
+                            <select id="rating-${bookIndex}">
+                                <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐</option>
+                                <option value="⭐⭐⭐⭐">⭐⭐⭐⭐</option>
+                                <option value="⭐⭐⭐">⭐⭐⭐</option>
+                                <option value="⭐⭐">⭐⭐</option>
+                                <option value="⭐">⭐</option>
+                            </select>
+                            <input type="text" id="reviewText-${bookIndex}" placeholder="Write your review...">
+                            <button onclick="addReview(${bookIndex})">Post</button>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        async function addBook() {
+            let titleInput = document.getElementById("bookTitle");
+            let whyInput = document.getElementById("bookWhy");
+            let btn = document.getElementById("addBookBtn");
+            if (titleInput.value.trim() !== "") {
+                btn.textContent = "Saving & finding cover...";
+                await postToBackend("/add-book", {
+                    title: titleInput.value.trim(),
+                    why: whyInput.value.trim() || "Recommended by the squad!"
+                });
+                titleInput.value = "";
+                whyInput.value = "";
+                btn.textContent = "Add Book Suggestion";
+            }
+        }
+
+        async function addReview(bookIndex) {
+            let member = document.getElementById(`member-${bookIndex}`).value;
+            let rating = document.getElementById(`rating-${bookIndex}`).value;
+            let textInput = document.getElementById(`reviewText-${bookIndex}`);
+            if (textInput.value.trim() !== "") {
+                let text = textInput.value.trim();
+                textInput.value = "Posting...";
+                await postToBackend("/add-review", {
+                    index: bookIndex,
+                    member: member,
+                    rating: rating,
+                    text: text
+                });
+            }
+        }
+
+        async function deleteBook(bookIndex) {
+            await postToBackend("/delete-book", { index: bookIndex });
+        }
+
+        loadClubData();
+    </script>
+</body>
+</html>
