@@ -34,6 +34,10 @@ def load_data():
             "title": "Percy Jackson: The Lightning Thief",
             "cover": fetch_book_cover("Percy Jackson: The Lightning Thief")
         },
+        "meetup": {
+            "when": "January 7th Lunch",
+            "goal": "Read up to Chapter 10"
+        },
         "suggestions": [
             {
                 "title": "Percy Jackson: The Lightning Thief",
@@ -107,6 +111,12 @@ class JAMSBackend(http.server.BaseHTTPRequestHandler):
             if title:
                 data["current_book"] = {"title": title, "cover": fetch_book_cover(title)}
                 save_data(data)
+        elif self.path == "/set-meetup":
+            data["meetup"] = {
+                "when": body.get("when", "TBD").strip() or "TBD",
+                "goal": body.get("goal", "Keep reading!").strip() or "Keep reading!"
+            }
+            save_data(data)
         elif self.path == "/set-month":
             month = body.get("month", "")
             title = body.get("title", "").strip()
