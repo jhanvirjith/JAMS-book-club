@@ -173,6 +173,13 @@
             padding: 16px;
             margin-top: 16px;
         }
+        .meetup-bar {
+            background: rgba(182, 198, 240, 0.15);
+            border: 1px solid #b6c6f0;
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 14px;
+        }
     </style>
 </head>
 <body>
@@ -186,7 +193,13 @@
             <input type="text" id="currentBookInput" placeholder="Update current book title..." style="width: 55%; padding: 7px; font-size: 14px;">
             <button onclick="updateCurrentBook()" style="padding: 7px 14px; font-size: 14px;">Set Book</button>
         </div>
-        <p style="margin-bottom: 0;"><strong>Next Meetup:</strong> January 7th Lunch | <strong>Goal:</strong> Read up to Chapter 10</p>
+
+        <div class="meetup-bar">
+            <p id="meetupDisplay" style="margin: 0 0 8px 0;"><strong>Next Meetup:</strong> January 7th Lunch | <strong>Goal:</strong> Read up to Chapter 10</p>
+            <input type="text" id="meetupWhenInput" placeholder="New meetup day/time..." style="width: 38%; padding: 6px; font-size: 13px;">
+            <input type="text" id="meetupGoalInput" placeholder="New reading goal..." style="width: 38%; padding: 6px; font-size: 13px;">
+            <button onclick="updateMeetup()" style="padding: 6px 12px; font-size: 13px;">Save Meetup</button>
+        </div>
     </div>
 
     <div class="card">
@@ -216,56 +229,15 @@
         <div id="botmReveal" class="botm-reveal"></div>
     </div>
 
-      <script>
+        <script>
         const API_BASE = ["https://", "jams-book-club-production.up.railway.app"].join("");
-        let clubData = { current_book: { title: "Loading...", cover: "" }, suggestions: [], monthly_picks: {} };
+        let clubData = {
+            current_book: { title: "Loading...", cover: "" },
+            meetup: { when: "January 7th Lunch", goal: "Read up to Chapter 10" },
+            suggestions: [],
+            monthly_picks: {}
+        };
         let activeMonth = null;
-
-        async function loadClubData() {
-            try {
-                let res = await fetch(API_BASE + "/data");
-                clubData = await res.json();
-                renderAll();
-            } catch (e) {
-                document.getElementById("currentBookDisplay").innerHTML = "<p>Connecting to club server...</p>";
-            }
-        }
-
-        async function postToBackend(endpoint, payload) {
-            let res = await fetch(API_BASE + endpoint, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-            clubData = await res.json();
-            renderAll();
-        }
-
-        function renderAll() {
-            renderCurrentBook();
-            renderCalendar();
-            renderBooks();
-            if (activeMonth) {
-                revealMonth(activeMonth.name, activeMonth.genre);
-            }
-        }
-
-        function renderCurrentBook() {
-            let box = document.getElementById("currentBookDisplay");
-            let cb = clubData.current_book || { title: "None yet", cover: "" };
-            let imgHTML = cb.cover ? `<img src="${cb.cover}" class="book-cover" style="margin-bottom: 8px;"><br>` : "";
-            box.innerHTML = `${imgHTML}<h3 style="margin: 4px 0;">"${cb.title}"</h3>`;
-        }
-
-        async function updateCurrentBook() {
-            let input = document.getElementById("currentBookInput");
-            if (input.value.trim() !== "") {
-                let title = input.value.trim();
-                input.value = "Saving & finding cover...";
-                await postToBackend("/set-current", { title: title });
-                input.value = "";
-            }
-        }
 
         const monthsData = [
             { name: "January", genre: "Fantasy" },
@@ -292,6 +264,70 @@
                 box.innerHTML = `<div class="month-name">${m.name}</div><br>${m.genre}`;
                 grid.appendChild(box);
             });
+        }
+
+        async function loadClubData() {
+            try {
+                let res = await fetch(API_BASE + "/data");
+                clubData = await res.json();
+                renderAll();
+            } catch (e) {
+                document.getElementById("currentBookDisplay").innerHTML = "<p>Waking up club server... refresh in 5 seconds!</p>";
+            }
+        }
+
+        async function postToBackend(endpoint, payload) {
+            let res = await fetch(API_BASE + endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            clubData = await res.json();
+            renderAll();
+        }
+
+        function renderAll() {
+            renderCurrentBook();
+            renderMeetup();
+            renderCalendar();
+            renderBooks();
+            if (activeMonth) {
+                revealMonth(activeMonth.name, activeMonth.genre);
+            }
+        }
+
+        function renderCurrentBook() {
+            let box = document.getElementById("currentBookDisplay");
+            let cb = clubData.current_book || { title: "None yet", cover: "" };
+            let imgHTML = cb.cover ? `<img src="${cb.cover}" class="book-cover" style="margin-bottom: 8px;"><br>` : "";
+            box.innerHTML = `${imgHTML}<h3 style="margin: 4px 0;">"${cb.title}"</h3>`;
+        }
+
+        function renderMeetup() {
+            let m = clubData.meetup || { when: "January 7th Lunch", goal: "Read up to Chapter 10" };
+            document.getElementById("meetupDisplay").innerHTML = `<strong>Next Meetup:</strong> ${m.when} | <strong>Goal:</strong> ${m.goal}`;
+        }
+
+        async function updateCurrentBook() {
+            let input = document.getElementById("currentBookInput");
+            if (input.value.trim() !== "") {
+                let title = input.value.trim();
+                input.value = "Saving & finding cover...";
+                await postToBackend("/set-current", { title: title });
+                input.value = "";
+            }
+        }
+
+        async function updateMeetup() {
+            let whenInput = document.getElementById("meetupWhenInput");
+            let goalInput = document.getElementById("meetupGoalInput");
+            let current = clubData.meetup || { when: "January 7th Lunch", goal: "Read up to Chapter 10" };
+            let newWhen = whenInput.value.trim() || current.when;
+            let newGoal = goalInput.value.trim() || current.goal;
+            whenInput.value = "Saving...";
+            await postToBackend("/set-meetup", { when: newWhen, goal: newGoal });
+            whenInput.value = "";
+            goalInput.value = "";
         }
 
         function revealMonth(monthName, genre) {
@@ -402,6 +438,7 @@
             await postToBackend("/delete-book", { index: bookIndex });
         }
 
+        renderCalendar();
         loadClubData();
     </script>
 </body>
