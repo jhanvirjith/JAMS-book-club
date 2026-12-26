@@ -2,28 +2,9 @@ import http.server
 import socketserver
 import json
 import os
-import urllib.request
-import urllib.parse
 
 DATA_FILE = "jams_data.json"
 PORT = int(os.environ.get("PORT", 8080))
-
-OL_SEARCH = "https://" + "openlibrary.org" + "/search.json?title="
-OL_COVER = "https://" + "covers.openlibrary.org" + "/b/id/"
-
-def fetch_book_cover(title):
-    try:
-        query = urllib.parse.quote(title)
-        url = f"{OL_SEARCH}{query}&limit=1"
-        req = urllib.request.Request(url, headers={"User-Agent": "JAMSBookClub/1.0"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            if data.get("docs") and data["docs"][0].get("cover_i"):
-                cover_id = data["docs"][0]["cover_i"]
-                return f"{OL_COVER}{cover_id}-M.jpg"
-    except Exception:
-        pass
-    return ""
 
 def load_data():
     if os.path.exists(DATA_FILE):
@@ -32,7 +13,7 @@ def load_data():
     starter = {
         "current_book": {
             "title": "Percy Jackson: The Lightning Thief",
-            "cover": fetch_book_cover("Percy Jackson: The Lightning Thief")
+            "cover": ""
         },
         "meetup": {
             "when": "January 7th Lunch",
@@ -41,7 +22,7 @@ def load_data():
         "suggestions": [
             {
                 "title": "Percy Jackson: The Lightning Thief",
-                "cover": fetch_book_cover("Percy Jackson: The Lightning Thief"),
+                "cover": "",
                 "why": "Super funny main character, nonstop action, and Greek gods in the modern world!",
                 "reviews": [
                     {"member": "Arina", "rating": "⭐⭐⭐⭐⭐", "text": "10/10 start to the series!"},
@@ -87,7 +68,7 @@ class JAMSBackend(http.server.BaseHTTPRequestHandler):
             if title:
                 data["suggestions"].append({
                     "title": title,
-                    "cover": fetch_book_cover(title),
+                    "cover": body.get("cover", ""),
                     "why": body.get("why", "Recommended by the squad!"),
                     "reviews": []
                 })
@@ -109,7 +90,7 @@ class JAMSBackend(http.server.BaseHTTPRequestHandler):
         elif self.path == "/set-current":
             title = body.get("title", "").strip()
             if title:
-                data["current_book"] = {"title": title, "cover": fetch_book_cover(title)}
+                data["current_book"] = {"title": title, "cover": body.get("cover", "")}
                 save_data(data)
         elif self.path == "/set-meetup":
             data["meetup"] = {
@@ -121,14 +102,14 @@ class JAMSBackend(http.server.BaseHTTPRequestHandler):
             month = body.get("month", "")
             title = body.get("title", "").strip()
             if month and title:
-                data["monthly_picks"][month] = {"title": title, "cover": fetch_book_cover(title)}
+                data["monthly_picks"][month] = {"title": title, "cover": body.get("cover", "")}
                 save_data(data)
 
         self._send_json(data)
 
 print(f"Starting JAMS Backend on port {PORT}...")
 load_data()
-socketserver.TCPServer.allow_reuse_address = True
-with socketserver.TCPServer(("0.0.0.0", PORT), JAMSBackend) as httpd:
+http.server.ThreadingHTTPServer.allow_reuse_address = True
+with http.server.ThreadingHTTPServer(("0.0.0.0", PORT), JAMSBackend) as httpd:
     print(f"Backend is LIVE on port {PORT}")
     httpd.serve_forever()
