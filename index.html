@@ -229,8 +229,11 @@
         <div id="botmReveal" class="botm-reveal"></div>
     </div>
 
-        <script>
+           <script>
         const API_BASE = ["https://", "jams-book-club-production.up.railway.app"].join("");
+        const OL_API = ["https://", "openlibrary.org", "/search.json?title="].join("");
+        const OL_COV = ["https://", "covers.openlibrary.org", "/b/id/"].join("");
+
         let clubData = {
             current_book: { title: "Loading...", cover: "" },
             meetup: { when: "January 7th Lunch", goal: "Read up to Chapter 10" },
@@ -238,6 +241,20 @@
             monthly_picks: {}
         };
         let activeMonth = null;
+
+        async function fetchCoverFast(title) {
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 2500);
+                let res = await fetch(OL_API + encodeURIComponent(title) + "&limit=1", { signal: controller.signal });
+                clearTimeout(timer);
+                let data = await res.json();
+                if (data.docs && data.docs[0] && data.docs[0].cover_i) {
+                    return OL_COV + data.docs[0].cover_i + "-M.jpg";
+                }
+            } catch (e) {}
+            return "";
+        }
 
         const monthsData = [
             { name: "January", genre: "Fantasy" },
@@ -270,6 +287,12 @@
             try {
                 let res = await fetch(API_BASE + "/data");
                 clubData = await res.json();
+                if (clubData.current_book && !clubData.current_book.cover) {
+                    clubData.current_book.cover = await fetchCoverFast(clubData.current_book.title);
+                }
+                for (let b of (clubData.suggestions || [])) {
+                    if (!b.cover) b.cover = await fetchCoverFast(b.title);
+                }
                 renderAll();
             } catch (e) {
                 document.getElementById("currentBookDisplay").innerHTML = "<p>Waking up club server... refresh in 5 seconds!</p>";
@@ -277,13 +300,17 @@
         }
 
         async function postToBackend(endpoint, payload) {
-            let res = await fetch(API_BASE + endpoint, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-            clubData = await res.json();
-            renderAll();
+            try {
+                let res = await fetch(API_BASE + endpoint, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                clubData = await res.json();
+                renderAll();
+            } catch (e) {
+                alert("Server was sleeping—try clicking once more!");
+            }
         }
 
         function renderAll() {
@@ -312,8 +339,9 @@
             let input = document.getElementById("currentBookInput");
             if (input.value.trim() !== "") {
                 let title = input.value.trim();
-                input.value = "Saving & finding cover...";
-                await postToBackend("/set-current", { title: title });
+                input.value = "Saving...";
+                let cover = await fetchCoverFast(title);
+                await postToBackend("/set-current", { title: title, cover: cover });
                 input.value = "";
             }
         }
@@ -350,8 +378,9 @@
             let input = document.getElementById("botmInput");
             if (input.value.trim() !== "") {
                 let title = input.value.trim();
-                input.value = "Saving & finding cover...";
-                await postToBackend("/set-month", { month: monthName, title: title });
+                input.value = "Saving...";
+                let cover = await fetchCoverFast(title);
+                await postToBackend("/set-month", { month: monthName, title: title, cover: cover });
             }
         }
 
@@ -407,39 +436,4 @@
             let whyInput = document.getElementById("bookWhy");
             let btn = document.getElementById("addBookBtn");
             if (titleInput.value.trim() !== "") {
-                btn.textContent = "Saving & finding cover...";
-                await postToBackend("/add-book", {
-                    title: titleInput.value.trim(),
-                    why: whyInput.value.trim() || "Recommended by the squad!"
-                });
-                titleInput.value = "";
-                whyInput.value = "";
-                btn.textContent = "Add Book Suggestion";
-            }
-        }
-
-        async function addReview(bookIndex) {
-            let member = document.getElementById(`member-${bookIndex}`).value;
-            let rating = document.getElementById(`rating-${bookIndex}`).value;
-            let textInput = document.getElementById(`reviewText-${bookIndex}`);
-            if (textInput.value.trim() !== "") {
-                let text = textInput.value.trim();
-                textInput.value = "Posting...";
-                await postToBackend("/add-review", {
-                    index: bookIndex,
-                    member: member,
-                    rating: rating,
-                    text: text
-                });
-            }
-        }
-
-        async function deleteBook(bookIndex) {
-            await postToBackend("/delete-book", { index: bookIndex });
-        }
-
-        renderCalendar();
-        loadClubData();
-    </script>
-</body>
-</html>
+                btn.textContent = "Saving...";
