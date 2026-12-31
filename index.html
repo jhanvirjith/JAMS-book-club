@@ -206,52 +206,7 @@
     </style>
 </head>
 
-  <body>
-    <h1>📚 The JAMS Book Club</h1>
-    <p class="subtitle">Official headquarters for our favorite reads & reviews</p>
 
-    <div class="card currently-reading">
-        <h2>📖 Currently Reading</h2>
-        <div id="currentBookDisplay">Loading club data...</div>
-        <div style="margin-top: 10px;">
-            <input type="text" id="currentBookInput" placeholder="Update current book title..." style="width: 55%; padding: 7px; font-size: 14px;">
-            <button onclick="updateCurrentBook()" style="padding: 7px 14px; font-size: 14px;">Set Book</button>
-        </div>
-
-        <div class="meetup-bar">
-            <p id="meetupDisplay" style="margin: 0 0 8px 0;"><strong>Next Meetup:</strong> January 7th Lunch | <strong>Goal:</strong> Read up to Chapter 10</p>
-            <input type="text" id="meetupWhenInput" placeholder="New meetup day/time..." style="width: 38%; padding: 6px; font-size: 13px;">
-            <input type="text" id="meetupGoalInput" placeholder="New reading goal..." style="width: 38%; padding: 6px; font-size: 13px;">
-            <button onclick="updateMeetup()" style="padding: 6px 12px; font-size: 13px;">Save Meetup</button>
-        </div>
-    </div>
-
-    <div class="card">
-        <h2>✨ Club Members</h2>
-        <div class="members">
-            <div class="member-box"><strong>Arina</strong><br><small>Club Founder</small></div>
-            <div class="member-box"><strong>Saanvi</strong><br><small>Book Scout</small></div>
-            <div class="member-box"><strong>Manal</strong><br><small>Book Suggester</small></div>
-            <div class="member-box"><strong>Jhanvi</strong><br><small>Book Researcher</small></div>
-        </div>
-    </div>
-
-    <div class="card">
-        <h2>💡 Book Suggestions & Squad Reviews</h2>
-        <div class="form-stack">
-            <input type="text" id="bookTitle" placeholder="Book title...">
-            <textarea id="bookWhy" rows="2" placeholder="Why is this book good? (The pitch!)"></textarea>
-            <button id="addBookBtn" onclick="addBook()">Add Book Suggestion</button>
-        </div>
-        <div id="bookList"></div>
-    </div>
-
-    <div class="card">
-        <h2>📅 Yearly Genre Calendar</h2>
-        <p style="font-size: 14px; margin-top: -8px;"><em>Click any month to reveal or set its Book of the Month!</em></p>
-        <div class="calendar-grid" id="calendarGrid"></div>
-        <div id="botmReveal" class="botm-reveal"></div>
-    </div>
 
           <script>
         const API_BASE = ["https://", "jams-book-club-production.up.railway.app"].join("");
