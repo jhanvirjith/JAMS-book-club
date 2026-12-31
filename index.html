@@ -182,7 +182,8 @@
         }
     </style>
 </head>
-<body>
+
+ <body>
     <h1>📚 The JAMS Book Club</h1>
     <p class="subtitle">Official headquarters for our favorite reads & reviews</p>
 
@@ -229,211 +230,49 @@
         <div id="botmReveal" class="botm-reveal"></div>
     </div>
 
-           <script>
-        const API_BASE = ["https://", "jams-book-club-production.up.railway.app"].join("");
-        const OL_API = ["https://", "openlibrary.org", "/search.json?title="].join("");
-        const OL_COV = ["https://", "covers.openlibrary.org", "/b/id/"].join("");
+     <body>
+    <h1>📚 The JAMS Book Club</h1>
+    <p class="subtitle">Official headquarters for our favorite reads & reviews</p>
 
-        let clubData = {
-            current_book: { title: "Loading...", cover: "" },
-            meetup: { when: "January 7th Lunch", goal: "Read up to Chapter 10" },
-            suggestions: [],
-            monthly_picks: {}
-        };
-        let activeMonth = null;
+    <div class="card currently-reading">
+        <h2>📖 Currently Reading</h2>
+        <div id="currentBookDisplay">Loading club data...</div>
+        <div style="margin-top: 10px;">
+            <input type="text" id="currentBookInput" placeholder="Update current book title..." style="width: 55%; padding: 7px; font-size: 14px;">
+            <button onclick="updateCurrentBook()" style="padding: 7px 14px; font-size: 14px;">Set Book</button>
+        </div>
 
-        async function fetchCoverFast(title) {
-            try {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 2500);
-                let res = await fetch(OL_API + encodeURIComponent(title) + "&limit=1", { signal: controller.signal });
-                clearTimeout(timer);
-                let data = await res.json();
-                if (data.docs && data.docs[0] && data.docs[0].cover_i) {
-                    return OL_COV + data.docs[0].cover_i + "-M.jpg";
-                }
-            } catch (e) {}
-            return "";
-        }
+        <div class="meetup-bar">
+            <p id="meetupDisplay" style="margin: 0 0 8px 0;"><strong>Next Meetup:</strong> January 7th Lunch | <strong>Goal:</strong> Read up to Chapter 10</p>
+            <input type="text" id="meetupWhenInput" placeholder="New meetup day/time..." style="width: 38%; padding: 6px; font-size: 13px;">
+            <input type="text" id="meetupGoalInput" placeholder="New reading goal..." style="width: 38%; padding: 6px; font-size: 13px;">
+            <button onclick="updateMeetup()" style="padding: 6px 12px; font-size: 13px;">Save Meetup</button>
+        </div>
+    </div>
 
-        const monthsData = [
-            { name: "January", genre: "Fantasy" },
-            { name: "February", genre: "Mystery" },
-            { name: "March", genre: "Sci-Fi" },
-            { name: "April", genre: "Adventure" },
-            { name: "May", genre: "Murder Mystery" },
-            { name: "June", genre: "Comedy" },
-            { name: "July", genre: "Horror / Spooky" },
-            { name: "August", genre: "Romantasy" },
-            { name: "September", genre: "Realistic Fiction" },
-            { name: "October", genre: "Thriller" },
-            { name: "November", genre: "Dystopian" },
-            { name: "December", genre: "Fairy Tale Retelling" }
-        ];
+    <div class="card">
+        <h2>✨ Club Members</h2>
+        <div class="members">
+            <div class="member-box"><strong>Arina</strong><br><small>Club Founder</small></div>
+            <div class="member-box"><strong>Saanvi</strong><br><small>Book Scout</small></div>
+            <div class="member-box"><strong>Manal</strong><br><small>Book Suggester</small></div>
+            <div class="member-box"><strong>Jhanvi</strong><br><small>Book Researcher</small></div>
+        </div>
+    </div>
 
-        function renderCalendar() {
-            let grid = document.getElementById("calendarGrid");
-            grid.innerHTML = "";
-            monthsData.forEach(m => {
-                let box = document.createElement("div");
-                box.className = "month-box";
-                box.onclick = () => revealMonth(m.name, m.genre);
-                box.innerHTML = `<div class="month-name">${m.name}</div><br>${m.genre}`;
-                grid.appendChild(box);
-            });
-        }
+    <div class="card">
+        <h2>💡 Book Suggestions & Squad Reviews</h2>
+        <div class="form-stack">
+            <input type="text" id="bookTitle" placeholder="Book title...">
+            <textarea id="bookWhy" rows="2" placeholder="Why is this book good? (The pitch!)"></textarea>
+            <button id="addBookBtn" onclick="addBook()">Add Book Suggestion</button>
+        </div>
+        <div id="bookList"></div>
+    </div>
 
-        async function loadClubData() {
-            try {
-                let res = await fetch(API_BASE + "/data");
-                clubData = await res.json();
-                if (clubData.current_book && !clubData.current_book.cover) {
-                    clubData.current_book.cover = await fetchCoverFast(clubData.current_book.title);
-                }
-                for (let b of (clubData.suggestions || [])) {
-                    if (!b.cover) b.cover = await fetchCoverFast(b.title);
-                }
-                renderAll();
-            } catch (e) {
-                document.getElementById("currentBookDisplay").innerHTML = "<p>Waking up club server... refresh in 5 seconds!</p>";
-            }
-        }
-
-        async function postToBackend(endpoint, payload) {
-            try {
-                let res = await fetch(API_BASE + endpoint, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
-                clubData = await res.json();
-                renderAll();
-            } catch (e) {
-                alert("Server was sleeping—try clicking once more!");
-            }
-        }
-
-        function renderAll() {
-            renderCurrentBook();
-            renderMeetup();
-            renderCalendar();
-            renderBooks();
-            if (activeMonth) {
-                revealMonth(activeMonth.name, activeMonth.genre);
-            }
-        }
-
-        function renderCurrentBook() {
-            let box = document.getElementById("currentBookDisplay");
-            let cb = clubData.current_book || { title: "None yet", cover: "" };
-            let imgHTML = cb.cover ? `<img src="${cb.cover}" class="book-cover" style="margin-bottom: 8px;"><br>` : "";
-            box.innerHTML = `${imgHTML}<h3 style="margin: 4px 0;">"${cb.title}"</h3>`;
-        }
-
-        function renderMeetup() {
-            let m = clubData.meetup || { when: "January 7th Lunch", goal: "Read up to Chapter 10" };
-            document.getElementById("meetupDisplay").innerHTML = `<strong>Next Meetup:</strong> ${m.when} | <strong>Goal:</strong> ${m.goal}`;
-        }
-
-        async function updateCurrentBook() {
-            let input = document.getElementById("currentBookInput");
-            if (input.value.trim() !== "") {
-                let title = input.value.trim();
-                input.value = "Saving...";
-                let cover = await fetchCoverFast(title);
-                await postToBackend("/set-current", { title: title, cover: cover });
-                input.value = "";
-            }
-        }
-
-        async function updateMeetup() {
-            let whenInput = document.getElementById("meetupWhenInput");
-            let goalInput = document.getElementById("meetupGoalInput");
-            let current = clubData.meetup || { when: "January 7th Lunch", goal: "Read up to Chapter 10" };
-            let newWhen = whenInput.value.trim() || current.when;
-            let newGoal = goalInput.value.trim() || current.goal;
-            whenInput.value = "Saving...";
-            await postToBackend("/set-meetup", { when: newWhen, goal: newGoal });
-            whenInput.value = "";
-            goalInput.value = "";
-        }
-
-        function revealMonth(monthName, genre) {
-            activeMonth = { name: monthName, genre: genre };
-            let revealBox = document.getElementById("botmReveal");
-            let saved = (clubData.monthly_picks || {})[monthName];
-            let pickTitle = saved ? saved.title : "Not picked yet!";
-            let pickCover = (saved && saved.cover) ? `<img src="${saved.cover}" class="book-cover" style="margin: 8px auto; display: block;">` : "";
-            revealBox.style.display = "block";
-            revealBox.innerHTML = `
-                <h3 style="margin-top: 0;">🌟 ${monthName} (${genre}) — Book of the Month</h3>
-                ${pickCover}
-                <p style="font-size: 18px;"><strong>📖 ${pickTitle}</strong></p>
-                <input type="text" id="botmInput" placeholder="Type ${monthName}'s book title..." style="width: 60%; border-color: #162a52;">
-                <button onclick="saveMonthlyBook('${monthName}')">Save Pick</button>
-            `;
-        }
-
-        async function saveMonthlyBook(monthName) {
-            let input = document.getElementById("botmInput");
-            if (input.value.trim() !== "") {
-                let title = input.value.trim();
-                input.value = "Saving...";
-                let cover = await fetchCoverFast(title);
-                await postToBackend("/set-month", { month: monthName, title: title, cover: cover });
-            }
-        }
-
-        function renderBooks() {
-            let list = document.getElementById("bookList");
-            list.innerHTML = "";
-            (clubData.suggestions || []).forEach((book, bookIndex) => {
-                let reviewsHTML = (book.reviews && book.reviews.length > 0)
-                    ? book.reviews.map(r => `<div class="review-item"><strong>${r.member}</strong> (${r.rating}): ${r.text}</div>`).join("")
-                    : `<div class="review-item"><em>No reviews yet—be the first!</em></div>`;
-
-                let coverHTML = book.cover ? `<img src="${book.cover}" class="book-cover" alt="Book cover">` : "";
-
-                let card = document.createElement("div");
-                card.className = "book-entry";
-                card.innerHTML = `
-                    <div class="book-header">
-                        <span class="book-title">📖 ${book.title}</span>
-                        <button onclick="deleteBook(${bookIndex})" style="padding: 4px 10px; font-size: 13px;">❌ Delete</button>
-                    </div>
-                    <div class="book-top-row">
-                        ${coverHTML}
-                        <div class="pitch-box"><strong>✨ Why it's good:</strong> ${book.why}</div>
-                    </div>
-                    <div class="reviews-section">
-                        <strong>💬 Squad Reviews:</strong>
-                        ${reviewsHTML}
-                        <div class="add-review-row">
-                            <select id="member-${bookIndex}">
-                                <option value="Arina">Arina</option>
-                                <option value="Saanvi">Saanvi</option>
-                                <option value="Manal">Manal</option>
-                                <option value="Jhanvi">Jhanvi</option>
-                            </select>
-                            <select id="rating-${bookIndex}">
-                                <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐</option>
-                                <option value="⭐⭐⭐⭐">⭐⭐⭐⭐</option>
-                                <option value="⭐⭐⭐">⭐⭐⭐</option>
-                                <option value="⭐⭐">⭐⭐</option>
-                                <option value="⭐">⭐</option>
-                            </select>
-                            <input type="text" id="reviewText-${bookIndex}" placeholder="Write your review...">
-                            <button onclick="addReview(${bookIndex})">Post</button>
-                        </div>
-                    </div>
-                `;
-                list.appendChild(card);
-            });
-        }
-
-        async function addBook() {
-            let titleInput = document.getElementById("bookTitle");
-            let whyInput = document.getElementById("bookWhy");
-            let btn = document.getElementById("addBookBtn");
-            if (titleInput.value.trim() !== "") {
-                btn.textContent = "Saving...";
+    <div class="card">
+        <h2>📅 Yearly Genre Calendar</h2>
+        <p style="font-size: 14px; margin-top: -8px;"><em>Click any month to reveal or set its Book of the Month!</em></p>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div id="botmReveal" class="botm-reveal"></div>
+    </div>
